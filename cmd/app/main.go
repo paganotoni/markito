@@ -1,24 +1,36 @@
 package main
 
 import (
-	"fmt"
+	"context"
+	"log/slog"
 	"markito/internal"
-	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
 
 	_ "github.com/mattn/go-sqlite3" // sqlite3 driver
-	_ "go.leapkit.dev/core/tools/envload"
+	"go.leapkit.dev/core/env"
 )
 
 func main() {
-	s, err := internal.New()
-	if err != nil {
-		fmt.Println("[error] creating server:", err)
-		return
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+
+	if err := env.Load(); err != nil {
+		slog.Error("loading .env file", "error", err)
 	}
 
-	fmt.Println("Server started at", s.Addr())
-	err = http.ListenAndServe(s.Addr(), s.Handler())
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	s, err := internal.New()
 	if err != nil {
-		fmt.Println("[error] starting app:", err)
+		slog.Error("creating server", "error", err)
+		os.Exit(1)
+	}
+
+	slog.Info("server started", "addr", s.Addr())
+	if err := s.ListenAndServe(ctx); err != nil {
+		slog.Error("server stopped", "error", err)
+		os.Exit(1)
 	}
 }

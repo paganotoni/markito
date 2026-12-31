@@ -1,26 +1,34 @@
 package main
 
 import (
-	"fmt"
+	"log/slog"
+	"os"
 
 	"markito/internal"
-	"markito/internal/migrations"
+	"markito/internal/system"
 
 	_ "github.com/mattn/go-sqlite3" // sqlite3 driver
 	"go.leapkit.dev/core/db"
+	"go.leapkit.dev/core/env"
 )
 
 // The migrate command is used to ship our application
 // with the latest database schema migrator. which can be invoked
 // by running `migrate`.
 func main() {
-	conn, err := internal.DB()
-	if err != nil {
-		fmt.Println("Error connecting to the database: ", err)
+	if err := env.Load(); err != nil {
+		slog.Error("loading .env file", "error", err)
 	}
 
-	err = db.RunMigrations(migrations.All, conn)
+	conn, err := internal.DB()
 	if err != nil {
-		fmt.Println("Error running migrations: ", err)
+		slog.Error("connecting to the database", "error", err)
+		os.Exit(1)
+	}
+
+	err = db.RunMigrations(system.Migrations, conn)
+	if err != nil {
+		slog.Error("running migrations", "error", err)
+		os.Exit(1)
 	}
 }

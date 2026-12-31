@@ -125,7 +125,7 @@ internal/
 
 ## Migrations
 
-- Files: `internal/migrations/*.sql`
+- Files: `internal/system/migrations/*.sql`
 - Naming: `YYYYMMDDhhmmss_description.sql`
 - SQL: Use PRAGMAs for SQLite tuning (WAL, busy_timeout)
 - Run with: `go run ./cmd/migrate`
