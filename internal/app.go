@@ -2,7 +2,6 @@ package internal
 
 import (
 	"cmp"
-	"net/http"
 	"os"
 
 	"markito/internal/documents"
@@ -11,6 +10,7 @@ import (
 
 	"go.leapkit.dev/core/db"
 	"go.leapkit.dev/core/server"
+	"go.leapkit.dev/core/server/session"
 )
 
 // DB is the database connection builder function
@@ -21,12 +21,7 @@ var DB = db.ConnectionFn(
 	db.WithDriver("sqlite3"),
 )
 
-type Server interface {
-	Addr() string
-	Handler() http.Handler
-}
-
-func New() (Server, error) {
+func New() (*server.Server, error) {
 	r := server.New(
 		server.WithHost(cmp.Or(os.Getenv("HOST"), "0.0.0.0")),
 		server.WithPort(cmp.Or(os.Getenv("PORT"), "3000")),
@@ -34,6 +29,7 @@ func New() (Server, error) {
 		server.WithSession(
 			cmp.Or(os.Getenv("SESSION_SECRET"), "d720c059-9664-4980-8169-1158e167ae57"),
 			cmp.Or(os.Getenv("SESSION_NAME"), "markito_session"),
+			session.WithSecure(os.Getenv("GO_ENV") == "production"),
 		),
 	)
 
